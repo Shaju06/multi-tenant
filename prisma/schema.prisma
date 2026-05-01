@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Tenant {
+  id    String @id @default(uuid())
+  name  String
+  users User[]
+  roles Role[]
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  roles     Role[]
+  userRoles UserRole[]
+}
+
+model Role {
+  id   String @id @default(uuid())
+  name String
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id])
+
+  permissions RolePermission[]
+  users       UserRole[]
+  user        User?            @relation(fields: [userId], references: [id])
+  userId      String?
+}
+
+model Permission {
+  id              String           @id @default(uuid())
+  key             String           @unique
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  id String @id @default(uuid())
+
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+}
+
+model UserRole {
+  id String @id @default(uuid())
+
+  userId String
+  roleId String
+
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+}
